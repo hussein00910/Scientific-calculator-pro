@@ -38,8 +38,8 @@ class CalculatorViewModel(private val history: HistoryRepository) : ViewModel() 
     fun onKey(key: CalcKey) {
         val before = input
         input = CalculatorInput.reduce(input, key)
-        // A secondary function is used once, then the keys flip back.
-        if (key is CalcKey.Function || key is CalcKey.Square) second = false
+        // 2nd works like SHIFT on a real calculator: it applies to the next key only.
+        second = false
         // Every successful '=' is saved to the history, except a bare number ("5 = 5").
         if (key == CalcKey.Equals && input.justEvaluated && !before.justEvaluated) {
             val expression = input.previousExpression ?: return publish()

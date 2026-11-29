@@ -29,6 +29,7 @@ class CalculatorInputTest {
                 'M' -> CalcKey.MemorySubtract
                 'R' -> CalcKey.MemoryRecall
                 'Z' -> CalcKey.MemoryClear
+                'X' -> CalcKey.Exp
                 else -> error("unknown key $c")
             }
             CalculatorInput.reduce(st, key)
@@ -146,5 +147,12 @@ class CalculatorInputTest {
         assertEquals("2+3", s.previousExpression)
         assertEquals("5×", type("×", s).expression)   // an operator continues from it
         assertEquals("7", type("7", s).expression)    // a digit starts a new calculation
+    }
+
+    @Test fun expKeyForScientificNotation() {
+        assertEquals("5000", type("5X3=").expression)
+        assertEquals("1000", type("X3=").expression)
+        assertEquals("0.025", type("2.5X-2=").expression)
+        assertEquals("15×10^(", type("12+3=X").expression)   // continues from a result
     }
 }

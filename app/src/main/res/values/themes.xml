@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.SciCalc" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFEEF1F6</item>
+        <item name="android:windowBackground">#FFE4E6EA</item>
     </style>
 </resources>

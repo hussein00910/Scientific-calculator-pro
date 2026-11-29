@@ -18,6 +18,17 @@ class CalculatorInputTest {
                 '<' -> CalcKey.Backspace
                 'C' -> CalcKey.Clear
                 '=' -> CalcKey.Equals
+                '^' -> CalcKey.Operator('^')
+                '²' -> CalcKey.Square
+                'π' -> CalcKey.Constant('π')
+                'e' -> CalcKey.Constant('e')
+                's' -> CalcKey.Function("sin(")
+                'r' -> CalcKey.Function("√(")
+                'A' -> CalcKey.ToggleAngle
+                'P' -> CalcKey.MemoryAdd
+                'M' -> CalcKey.MemorySubtract
+                'R' -> CalcKey.MemoryRecall
+                'Z' -> CalcKey.MemoryClear
                 else -> error("unknown key $c")
             }
             CalculatorInput.reduce(st, key)
@@ -82,5 +93,45 @@ class CalculatorInputTest {
         assertEquals("14", CalculatorInput.preview(type("2+3×4")))
         assertNull(CalculatorInput.preview(type("23")))
         assertNull(CalculatorInput.preview(type("2+")))
+    }
+
+    @Test fun functionsAndBackspaceRemovesWholeToken() {
+        assertEquals("sin(30", type("s30").expression)
+        assertEquals("0.5", type("s30=").expression)
+        assertEquals("2×", type("2×s<").expression)   // "sin(" removed in one press
+        assertEquals("√(", type("2=r").expression)   // function after '=' starts fresh
+    }
+
+    @Test fun handTypedPowerIsDeletedOneCharAtATime() {
+        assertEquals("10^", type("10^(<").expression)
+        assertEquals("e^", type("e^(<").expression)
+    }
+
+    @Test fun angleModeAffectsResultAndSurvivesClear() {
+        val rad = type("A")
+        assertEquals(AngleMode.RAD, rad.angleMode)
+        assertEquals("0", type("sπ)=", rad).expression)
+        assertEquals(AngleMode.RAD, type("5C", rad).angleMode)
+    }
+
+    @Test fun powerSquareAndConstants() {
+        assertEquals("8", type("2^3=").expression)
+        assertEquals("2^-", type("2^-").expression)
+        assertEquals("9", type("3²=").expression)
+        assertEquals("", type("²").expression)          // needs an operand
+        assertEquals("6.28318530718", type("2π=").expression)
+    }
+
+    @Test fun memory() {
+        var s = type("5P")                 // M+ 5
+        assertEquals(5.0, s.memory!!, 0.0)
+        s = type("3P", s)                 // a digit after a result starts fresh, then M+ 3
+        assertEquals(8.0, s.memory!!, 0.0)
+        s = type("2M", s)
+        assertEquals(6.0, s.memory!!, 0.0)
+        assertEquals("2×6", type("C2R", s).expression)
+        assertEquals("6", type("CR", s).expression)
+        assertNull(type("Z", s).memory)
+        assertEquals(6.0, type("C", s).memory!!, 0.0)  // C keeps memory
     }
 }

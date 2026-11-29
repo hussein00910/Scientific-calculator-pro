@@ -69,6 +69,7 @@ fun Key3D(
     icon: ImageVector? = null,
     contentDescription: String? = null,
     fontSize: TextUnit = 26.sp,
+    depth: Dp = Key3DDefaults.Depth,
 ) {
     val colors = keyColors(kind, LocalDarkTheme.current)
     val interaction = remember { MutableInteractionSource() }
@@ -82,7 +83,6 @@ fun Key3D(
     )
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(Key3DDefaults.Corner)
-    val depth = Key3DDefaults.Depth
 
     Box(
         modifier = modifier
@@ -127,7 +127,7 @@ fun Key3D(
         ) {
             when {
                 icon != null -> Icon(icon, contentDescription = null, tint = colors.content, modifier = Modifier.size(28.dp))
-                label != null -> Text(label, color = colors.content, fontSize = fontSize, fontWeight = FontWeight.SemiBold)
+                label != null -> Text(label, color = colors.content, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }

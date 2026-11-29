@@ -4,6 +4,14 @@
     <string name="title">الحاسبة العلمية</string>
     <string name="error_generic">خطأ في المعادلة</string>
     <string name="error_div_zero">لا يمكن القسمة على صفر</string>
+    <string name="error_domain">القيمة خارج نطاق الدالة</string>
+    <string name="error_overflow">الناتج كبير جداً</string>
+    <string name="cd_second">الدوال الثانوية (العكسية)</string>
+    <string name="cd_angle">التبديل بين الدرجات والراديان</string>
+    <string name="cd_mc">مسح الذاكرة</string>
+    <string name="cd_mr">استدعاء الذاكرة</string>
+    <string name="cd_mplus">إضافة إلى الذاكرة</string>
+    <string name="cd_mminus">طرح من الذاكرة</string>
     <string name="cd_backspace">حذف آخر رمز</string>
     <string name="cd_clear">مسح الكل</string>
 </resources>

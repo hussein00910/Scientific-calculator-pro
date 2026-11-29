@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,42 +32,52 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hussein.scicalc.R
 import com.hussein.scicalc.core.ui.components.Key3D
+import com.hussein.scicalc.core.ui.components.Key3DDefaults
 import com.hussein.scicalc.core.ui.icons.AppIcons
 import com.hussein.scicalc.core.ui.theme.KeyKind
+import com.hussein.scicalc.feature.calculator.domain.AngleMode
 import com.hussein.scicalc.feature.calculator.domain.CalcKey
 import com.hussein.scicalc.feature.calculator.domain.EvalError
 
-private val KeySpacing = 10.dp
-private val KeyHeight = 66.dp // comfortably above the 48dp minimum touch target
+// Sizes in one place so they are easy to tune after testing on a phone.
+private val KeySpacing = 8.dp
+private val MemoryKeyHeight = 40.dp
+private val SciKeyHeight = 46.dp
+private val MainKeyHeight = 56.dp
+private val SmallDepth = 4.dp
 
 @Composable
 fun CalculatorRoute(viewModel: CalculatorViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    CalculatorScreen(state = state, onKey = viewModel::onKey)
+    CalculatorScreen(state = state, onKey = viewModel::onKey, onToggleSecond = viewModel::onToggleSecond)
 }
 
 @Composable
-fun CalculatorScreen(state: CalculatorUiState, onKey: (CalcKey) -> Unit) {
+fun CalculatorScreen(
+    state: CalculatorUiState,
+    onKey: (CalcKey) -> Unit,
+    onToggleSecond: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
     ) {
         // Title follows the Arabic right-to-left direction.
         Text(
             text = stringResource(R.string.title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )
 
         // Maths is always written left-to-right, even inside an Arabic interface.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Display(state, Modifier.weight(1f).fillMaxWidth())
-            Spacer(Modifier.height(16.dp))
-            Keypad(onKey)
+            Spacer(Modifier.height(12.dp))
+            Keypad(state, onKey, onToggleSecond)
         }
     }
 }
@@ -75,25 +86,32 @@ fun CalculatorScreen(state: CalculatorUiState, onKey: (CalcKey) -> Unit) {
 private fun Display(state: CalculatorUiState, modifier: Modifier) {
     val expr = state.expression.replace('-', '−')
     val size = when {
-        expr.length <= 9 -> 56.sp
-        expr.length <= 14 -> 44.sp
-        expr.length <= 20 -> 34.sp
-        else -> 26.sp
+        expr.length <= 9 -> 52.sp
+        expr.length <= 14 -> 40.sp
+        expr.length <= 20 -> 32.sp
+        else -> 24.sp
     }
+    val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
     Column(
         modifier
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.Bottom,
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        state.previousExpression?.let {
+        // Status line: angle unit and memory indicator.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = it.replace('-', '−') + " =",
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                maxLines = 1,
+                text = if (state.angleMode == AngleMode.DEG) "DEG" else "RAD",
+                fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
             )
+            if (state.hasMemory) {
+                Text("M", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        state.previousExpression?.let {
+            Text(text = it.replace('-', '−') + " =", fontSize = 18.sp, color = dim, maxLines = 1)
         }
         Text(
             text = expr.ifEmpty { "0" },
@@ -106,10 +124,12 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
         )
         val secondary = when (state.error) {
             EvalError.DIVISION_BY_ZERO -> stringResource(R.string.error_div_zero)
-            EvalError.SYNTAX, EvalError.OVERFLOW -> stringResource(R.string.error_generic)
+            EvalError.DOMAIN -> stringResource(R.string.error_domain)
+            EvalError.OVERFLOW -> stringResource(R.string.error_overflow)
+            EvalError.SYNTAX -> stringResource(R.string.error_generic)
             null -> state.preview?.let { "= ${it.replace('-', '−')}" }
         }
-        Box(Modifier.height(36.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.height(32.dp), contentAlignment = Alignment.CenterEnd) {
             if (secondary != null) {
                 // Error messages are Arabic, so let them lay out right-to-left.
                 CompositionLocalProvider(
@@ -117,9 +137,8 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
                 ) {
                     Text(
                         text = secondary,
-                        fontSize = 24.sp,
-                        color = if (state.error != null) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        fontSize = 22.sp,
+                        color = if (state.error != null) MaterialTheme.colorScheme.error else dim,
                         maxLines = 1,
                     )
                 }
@@ -129,40 +148,69 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
 }
 
 @Composable
-private fun Keypad(onKey: (CalcKey) -> Unit) {
+private fun Keypad(state: CalculatorUiState, onKey: (CalcKey) -> Unit, onToggleSecond: () -> Unit) {
+    val second = state.secondActive
     Column(verticalArrangement = Arrangement.spacedBy(KeySpacing)) {
+        // Memory
         KeyRow {
-            K("C", KeyKind.Clear, CalcKey.Clear, onKey, cd = stringResource(R.string.cd_clear))
-            K("(", KeyKind.Function, CalcKey.LeftParen, onKey)
-            K(")", KeyKind.Function, CalcKey.RightParen, onKey)
+            K("MC", KeyKind.Memory, MemoryKeyHeight, 16, cd = stringResource(R.string.cd_mc)) { onKey(CalcKey.MemoryClear) }
+            K("MR", KeyKind.Memory, MemoryKeyHeight, 16, cd = stringResource(R.string.cd_mr)) { onKey(CalcKey.MemoryRecall) }
+            K("M+", KeyKind.Memory, MemoryKeyHeight, 16, cd = stringResource(R.string.cd_mplus)) { onKey(CalcKey.MemoryAdd) }
+            K("M−", KeyKind.Memory, MemoryKeyHeight, 16, cd = stringResource(R.string.cd_mminus)) { onKey(CalcKey.MemorySubtract) }
+        }
+        // Scientific
+        KeyRow {
+            K("2nd", if (second) KeyKind.Operator else KeyKind.Toggle, SciKeyHeight, 17,
+                cd = stringResource(R.string.cd_second)) { onToggleSecond() }
+            K(if (state.angleMode == AngleMode.DEG) "DEG" else "RAD", KeyKind.Toggle, SciKeyHeight, 16,
+                cd = stringResource(R.string.cd_angle)) { onKey(CalcKey.ToggleAngle) }
+            Fn(if (second) "sin⁻¹" else "sin", if (second) "sin⁻¹(" else "sin(", onKey)
+            Fn(if (second) "cos⁻¹" else "cos", if (second) "cos⁻¹(" else "cos(", onKey)
+            Fn(if (second) "tan⁻¹" else "tan", if (second) "tan⁻¹(" else "tan(", onKey)
+        }
+        KeyRow {
+            K("xʸ", KeyKind.Scientific, SciKeyHeight, 19) { onKey(CalcKey.Operator('^')) }
+            if (second) K("x²", KeyKind.Scientific, SciKeyHeight, 19) { onKey(CalcKey.Square) }
+            else Fn("√", "√(", onKey)
+            Fn(if (second) "eˣ" else "ln", if (second) "e^(" else "ln(", onKey)
+            Fn(if (second) "10ˣ" else "log", if (second) "10^(" else "log(", onKey)
+            K("π", KeyKind.Scientific, SciKeyHeight, 20) { onKey(CalcKey.Constant('π')) }
+        }
+        KeyRow {
+            K("(", KeyKind.Function, SciKeyHeight, 20) { onKey(CalcKey.LeftParen) }
+            K(")", KeyKind.Function, SciKeyHeight, 20) { onKey(CalcKey.RightParen) }
+            K("%", KeyKind.Function, SciKeyHeight, 19) { onKey(CalcKey.Percent) }
+            K("e", KeyKind.Scientific, SciKeyHeight, 20) { onKey(CalcKey.Constant('e')) }
             Key3D(
                 kind = KeyKind.Clear,
                 onClick = { onKey(CalcKey.Backspace) },
                 icon = AppIcons.Backspace,
                 contentDescription = stringResource(R.string.cd_backspace),
-                modifier = Modifier.weight(1f).height(KeyHeight),
+                depth = SmallDepth,
+                modifier = Modifier.weight(1f).height(SciKeyHeight),
             )
         }
+        // Main keypad
         KeyRow {
-            digits("789", onKey)
-            K("÷", KeyKind.Operator, CalcKey.Operator('÷'), onKey)
+            Digits("789", onKey)
+            K("÷", KeyKind.Operator) { onKey(CalcKey.Operator('÷')) }
         }
         KeyRow {
-            digits("456", onKey)
-            K("×", KeyKind.Operator, CalcKey.Operator('×'), onKey)
+            Digits("456", onKey)
+            K("×", KeyKind.Operator) { onKey(CalcKey.Operator('×')) }
         }
         KeyRow {
-            digits("123", onKey)
-            K("−", KeyKind.Operator, CalcKey.Operator('-'), onKey)
+            Digits("123", onKey)
+            K("−", KeyKind.Operator) { onKey(CalcKey.Operator('-')) }
         }
         KeyRow {
-            K("%", KeyKind.Function, CalcKey.Percent, onKey)
-            K("0", KeyKind.Number, CalcKey.Digit('0'), onKey)
-            K(".", KeyKind.Number, CalcKey.Dot, onKey)
-            K("+", KeyKind.Operator, CalcKey.Operator('+'), onKey)
+            K("C", KeyKind.Clear, cd = stringResource(R.string.cd_clear)) { onKey(CalcKey.Clear) }
+            K("0", KeyKind.Number) { onKey(CalcKey.Digit('0')) }
+            K(".", KeyKind.Number) { onKey(CalcKey.Dot) }
+            K("+", KeyKind.Operator) { onKey(CalcKey.Operator('+')) }
         }
         KeyRow {
-            K("=", KeyKind.Equals, CalcKey.Equals, onKey, size = 32)
+            K("=", KeyKind.Equals, fontSize = 30) { onKey(CalcKey.Equals) }
         }
     }
 }
@@ -173,25 +221,32 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun RowScope.digits(chars: String, onKey: (CalcKey) -> Unit) {
-    chars.forEach { c -> K(c.toString(), KeyKind.Number, CalcKey.Digit(c), onKey) }
+private fun RowScope.Digits(chars: String, onKey: (CalcKey) -> Unit) {
+    chars.forEach { c -> K(c.toString(), KeyKind.Number) { onKey(CalcKey.Digit(c)) } }
+}
+
+/** A scientific function key that inserts [token] (e.g. "sin("). */
+@Composable
+private fun RowScope.Fn(label: String, token: String, onKey: (CalcKey) -> Unit) {
+    K(label, KeyKind.Scientific, SciKeyHeight, if (label.length > 3) 15 else 18) { onKey(CalcKey.Function(token)) }
 }
 
 @Composable
 private fun RowScope.K(
     label: String,
     kind: KeyKind,
-    key: CalcKey,
-    onKey: (CalcKey) -> Unit,
+    height: Dp = MainKeyHeight,
+    fontSize: Int = 24,
     cd: String? = null,
-    size: Int = 26,
+    onClick: () -> Unit,
 ) {
     Key3D(
         kind = kind,
-        onClick = { onKey(key) },
+        onClick = onClick,
         label = label,
         contentDescription = cd,
-        fontSize = size.sp,
-        modifier = Modifier.weight(1f).height(KeyHeight),
+        fontSize = fontSize.sp,
+        depth = if (height < MainKeyHeight) SmallDepth else Key3DDefaults.Depth,
+        modifier = Modifier.weight(1f).height(height),
     )
 }

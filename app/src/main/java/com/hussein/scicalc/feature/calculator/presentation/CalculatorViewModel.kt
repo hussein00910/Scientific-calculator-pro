@@ -40,12 +40,15 @@ class CalculatorViewModel(private val history: HistoryRepository) : ViewModel() 
         input = CalculatorInput.reduce(input, key)
         // A secondary function is used once, then the keys flip back.
         if (key is CalcKey.Function || key is CalcKey.Square) second = false
-        // Every successful '=' is saved to the history.
+        // Every successful '=' is saved to the history, except a bare number ("5 = 5").
         if (key == CalcKey.Equals && input.justEvaluated && !before.justEvaluated) {
             val expression = input.previousExpression ?: return publish()
             val result = input.expression
-            val mode = input.angleMode.name
-            viewModelScope.launch { history.add(expression, result, mode) }
+            val trivial = expression == result || expression.all { it.isDigit() || it == '.' }
+            if (!trivial) {
+                val mode = input.angleMode.name
+                viewModelScope.launch { history.add(expression, result, mode) }
+            }
         }
         publish()
     }

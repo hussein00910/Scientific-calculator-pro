@@ -102,6 +102,11 @@ class CalculatorInputTest {
         assertEquals("√(", type("2=r").expression)   // function after '=' starts fresh
     }
 
+    @Test fun handTypedPowerIsDeletedOneCharAtATime() {
+        assertEquals("10^", type("10^(<").expression)
+        assertEquals("e^", type("e^(<").expression)
+    }
+
     @Test fun angleModeAffectsResultAndSurvivesClear() {
         val rad = type("A")
         assertEquals(AngleMode.RAD, rad.angleMode)

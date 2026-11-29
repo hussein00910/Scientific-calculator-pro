@@ -65,6 +65,13 @@ class ScientificEvaluatorTest {
         assertEquals("6", eval("√(4)3"))
     }
 
+    @Test fun constantEBeforeFunctionsAndItself() {
+        assertEquals("7.38905609893", eval("ee"))
+        assertEquals("1.35914091423", eval("esin(30)"))
+        assertEquals("20.0855369232", eval("ee^(2)"))
+        assertEquals("2.71828182846", eval("eln(e)"))
+    }
+
     @Test fun unknownNamesAreSyntaxErrors() {
         assertEquals("SYNTAX", eval("foo(2)"))
         assertEquals("SYNTAX", eval("sin2"))

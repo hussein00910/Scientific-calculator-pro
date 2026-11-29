@@ -130,18 +130,15 @@ object ExpressionEvaluator {
                     i++; open++
                     tokens += Token.Func("√")
                 }
+                // No function name starts with 'e', so 'e' is always the constant: "esin(" is e·sin(.
+                c == 'e' -> { tokens += Token.Num(Math.E); i++ }
                 c in 'a'..'z' -> {
-                    val start = i
-                    while (i < input.length && input[i] in 'a'..'z') i++
-                    if (input.startsWith("⁻¹", i)) i += 2
-                    val name = input.substring(start, i)
-                    if (name == "e") {
-                        tokens += Token.Num(Math.E)
-                    } else {
-                        if (name !in FUNCTIONS || i >= input.length || input[i] != '(') syntax()
-                        i++; open++
-                        tokens += Token.Func(name)
-                    }
+                    // Longest known name at this position ("sin⁻¹" before "sin").
+                    val name = FUNCTIONS.filter { input.startsWith(it, i) }.maxByOrNull { it.length } ?: syntax()
+                    i += name.length
+                    if (i >= input.length || input[i] != '(') syntax()
+                    i++; open++
+                    tokens += Token.Func(name)
                 }
                 c == '+' || c == '-' || c == '×' || c == '÷' || c == '^' -> { tokens += Token.Op(c); i++ }
                 c == '−' -> { tokens += Token.Op('-'); i++ } // typographic minus

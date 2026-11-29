@@ -43,9 +43,12 @@ object CalculatorInput {
     const val MAX_LENGTH = 120
     private const val OPERATORS = "+-×÷^"
 
-    /** Multi-character tokens removed as one unit by backspace (longest first). */
+    /**
+     * Function names removed as one unit by backspace (longest first). "10^(" and "e^(" are
+     * not listed: they can also be typed key by key, and each of their characters is valid alone.
+     */
     private val MULTI_CHAR_TOKENS = listOf(
-        "sin⁻¹(", "cos⁻¹(", "tan⁻¹(", "10^(", "sin(", "cos(", "tan(", "log(", "e^(", "ln(", "√(",
+        "sin⁻¹(", "cos⁻¹(", "tan⁻¹(", "sin(", "cos(", "tan(", "log(", "ln(", "√(",
     )
 
     fun reduce(state: InputState, key: CalcKey): InputState {

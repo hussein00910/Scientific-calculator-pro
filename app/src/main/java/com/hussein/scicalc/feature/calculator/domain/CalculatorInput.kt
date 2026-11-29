@@ -8,6 +8,8 @@ sealed interface CalcKey {
     data class Function(val token: String) : CalcKey
     data class Constant(val symbol: Char) : CalcKey // 'π' or 'e'
     data object Square : CalcKey
+    /** EXP: "×10^(" for scientific notation, e.g. 5 EXP 3 = 5000. */
+    data object Exp : CalcKey
     data object Dot : CalcKey
     data object LeftParen : CalcKey
     data object RightParen : CalcKey
@@ -59,6 +61,7 @@ object CalculatorInput {
             is CalcKey.Function -> function(s, key.token)
             is CalcKey.Constant -> constant(s, key.symbol)
             CalcKey.Square -> postfix(s, "²")
+            CalcKey.Exp -> exp(s)
             CalcKey.Dot -> dot(s)
             CalcKey.LeftParen -> leftParen(s)
             CalcKey.RightParen -> rightParen(s)
@@ -169,6 +172,13 @@ object CalculatorInput {
         val expr = s.expression
         if (expr.isEmpty() || !endsOperand(expr.last())) return s
         return append(s, symbol)
+    }
+
+    /** After a number EXP means "×10^(", on its own it starts "10^(". */
+    private fun exp(s: InputState): InputState {
+        val base = if (s.justEvaluated) s.copy(justEvaluated = false) else s
+        val expr = base.expression
+        return if (expr.isNotEmpty() && endsOperand(expr.last())) append(base, "×10^(") else append(base, "10^(")
     }
 
     private fun leftParen(s: InputState): InputState {

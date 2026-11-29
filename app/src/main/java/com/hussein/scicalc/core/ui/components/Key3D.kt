@@ -70,6 +70,7 @@ fun Key3D(
     contentDescription: String? = null,
     fontSize: TextUnit = 26.sp,
     depth: Dp = Key3DDefaults.Depth,
+    iconSize: Dp = 28.dp,
 ) {
     val colors = keyColors(kind, LocalDarkTheme.current)
     val interaction = remember { MutableInteractionSource() }
@@ -126,7 +127,7 @@ fun Key3D(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                icon != null -> Icon(icon, contentDescription = null, tint = colors.content, modifier = Modifier.size(28.dp))
+                icon != null -> Icon(icon, contentDescription = null, tint = colors.content, modifier = Modifier.size(iconSize))
                 label != null -> Text(label, color = colors.content, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

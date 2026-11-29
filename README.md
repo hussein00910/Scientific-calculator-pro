@@ -19,13 +19,15 @@
 |---|---|---|
 | 1 | الأساس: المشروع، الثيم، الخط، الأزرار المجسّمة، العمليات الأربع والأقواس والنسبة | ✅ |
 | 2 | الدوال العلمية: الجذر، القوة، المثلثية وعكسها، اللوغاريتمات، π و e، درجات/راديان، الذاكرة | ✅ |
-| 3 | سجل العمليات محفوظ في Room + شاشة السجل | ⏳ |
+| 3 | سجل العمليات محفوظ في Room + شاشة السجل، شاشة عرض مستقلة ولوحة أزرار في إطار | ✅ |
 
 ## بنية المجلدات
 
 ```
 app/src/main/java/com/hussein/scicalc/
-├── MainActivity.kt
+├── MainActivity.kt         التنقل بين الحاسبة والسجل
+├── SciCalcApp.kt           إنشاء قاعدة البيانات (حقن يدوي)
+├── core/data/              قاعدة Room
 ├── core/ui/
 │   ├── theme/        الألوان (Color.kt) والخط والثيم
 │   ├── icons/        كل الأيقونات في ملف واحد
@@ -33,6 +35,9 @@ app/src/main/java/com/hussein/scicalc/
 └── feature/calculator/
     ├── domain/       محرك المعادلات وقواعد الإدخال (Kotlin خالص + اختبارات)
     └── presentation/ الشاشة و ViewModel
+feature/history/
+    ├── data/         جدول السجل و DAO و Repository
+    └── presentation/ شاشة السجل و ViewModel
 ```
 
 قرارات المشروع موثّقة في [`docs/PROJECT_DECISIONS.md`](docs/PROJECT_DECISIONS.md).

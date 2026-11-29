@@ -1,6 +1,13 @@
 package com.hussein.scicalc.feature.calculator.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import com.hussein.scicalc.core.ui.theme.LocalSurfaces
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,9 +54,14 @@ private val MainKeyHeight = 56.dp
 private val SmallDepth = 4.dp
 
 @Composable
-fun CalculatorRoute(viewModel: CalculatorViewModel = viewModel()) {
+fun CalculatorRoute(viewModel: CalculatorViewModel, onOpenHistory: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    CalculatorScreen(state = state, onKey = viewModel::onKey, onToggleSecond = viewModel::onToggleSecond)
+    CalculatorScreen(
+        state = state,
+        onKey = viewModel::onKey,
+        onToggleSecond = viewModel::onToggleSecond,
+        onOpenHistory = onOpenHistory,
+    )
 }
 
 @Composable
@@ -57,33 +69,41 @@ fun CalculatorScreen(
     state: CalculatorUiState,
     onKey: (CalcKey) -> Unit,
     onToggleSecond: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(horizontal = 14.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        // Title follows the Arabic right-to-left direction.
-        Text(
-            text = stringResource(R.string.title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        )
-
         // Maths is always written left-to-right, even inside an Arabic interface.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Display(state, Modifier.weight(1f).fillMaxWidth())
+            Display(state, onOpenHistory, Modifier.weight(1f).fillMaxWidth())
             Spacer(Modifier.height(12.dp))
-            Keypad(state, onKey, onToggleSecond)
+            KeyPanel { Keypad(state, onKey, onToggleSecond) }
         }
     }
 }
 
+/** The frame that holds every key, like the body of a real calculator. */
 @Composable
-private fun Display(state: CalculatorUiState, modifier: Modifier) {
+private fun KeyPanel(content: @Composable () -> Unit) {
+    val surfaces = LocalSurfaces.current
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, shape)
+            .background(surfaces.panel, shape)
+            .border(1.dp, surfaces.panelBorder, shape)
+            .padding(10.dp),
+    ) { content() }
+}
+
+@Composable
+private fun Display(state: CalculatorUiState, onOpenHistory: () -> Unit, modifier: Modifier) {
     val expr = state.expression.replace('-', '−')
     val size = when {
         expr.length <= 9 -> 52.sp
@@ -92,23 +112,34 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
         else -> 24.sp
     }
     val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val surfaces = LocalSurfaces.current
+    val shape = RoundedCornerShape(28.dp)
+    // A separate, framed screen: soft gradient, thin rim and its own shadow.
     Column(
         modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .shadow(8.dp, shape)
+            .background(Brush.verticalGradient(listOf(surfaces.displayTop, surfaces.displayBottom)), shape)
+            .border(1.dp, surfaces.displayBorder, shape)
+            .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        // Status line: angle unit and memory indicator.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Status line: angle unit and memory on the left, history button on the right.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = if (state.angleMode == AngleMode.DEG) "DEG" else "RAD",
-                fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (state.hasMemory) {
-                Text("M", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.size(10.dp))
+                Text("M", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onOpenHistory) {
+                Icon(AppIcons.History, contentDescription = stringResource(R.string.cd_history), tint = dim)
             }
         }
+        Column(Modifier.weight(1f).padding(end = 12.dp), horizontalAlignment = Alignment.End) {
         Spacer(Modifier.weight(1f))
         state.previousExpression?.let {
             Text(text = it.replace('-', '−') + " =", fontSize = 18.sp, color = dim, maxLines = 1)
@@ -143,6 +174,7 @@ private fun Display(state: CalculatorUiState, modifier: Modifier) {
                     )
                 }
             }
+        }
         }
     }
 }

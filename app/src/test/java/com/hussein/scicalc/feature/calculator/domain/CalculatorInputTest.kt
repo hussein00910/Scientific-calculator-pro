@@ -134,4 +134,17 @@ class CalculatorInputTest {
         assertNull(type("Z", s).memory)
         assertEquals(6.0, type("C", s).memory!!, 0.0)  // C keeps memory
     }
+
+    @Test fun previousExpressionShowsClosedParentheses() {
+        assertEquals("sin(25×6)", type("s25×6=").previousExpression)
+        assertEquals("((1+2))", CalculatorInput.closeParens("((1+2"))
+    }
+
+    @Test fun loadFromHistoryThenContinue() {
+        val s = CalculatorInput.load(InputState(), "2+3", "5")
+        assertEquals("5", s.expression)
+        assertEquals("2+3", s.previousExpression)
+        assertEquals("5×", type("×", s).expression)   // an operator continues from it
+        assertEquals("7", type("7", s).expression)    // a digit starts a new calculation
+    }
 }

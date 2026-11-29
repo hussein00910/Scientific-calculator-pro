@@ -32,10 +32,16 @@ private val DarkScheme = darkColorScheme(
 /** True when the dark palette is active; read by the 3D keys. */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
+/** Display and key-panel colours for the active mode. */
+val LocalSurfaces = staticCompositionLocalOf { LightSurfaces }
+
 /** Light or dark follows the phone's system setting. */
 @Composable
 fun SciCalcTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalDarkTheme provides darkTheme,
+        LocalSurfaces provides if (darkTheme) DarkSurfaces else LightSurfaces,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
             typography = AppTypography,

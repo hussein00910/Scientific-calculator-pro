@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الحاسبة العلمية</string>
+    <string name="title">الحاسبة العلمية</string>
+    <string name="error_generic">خطأ في المعادلة</string>
+    <string name="error_div_zero">لا يمكن القسمة على صفر</string>
+    <string name="cd_backspace">حذف آخر رمز</string>
+    <string name="cd_clear">مسح الكل</string>
+</resources>

@@ -16,6 +16,31 @@ val DarkBackground = Color(0xFF15171C)
 val DarkOnBackground = Color(0xFFF1F3F7)
 val DarkDisplay = Color(0xFF1D2027)
 
+/** Colours of the result screen and of the panel that frames the keys. */
+data class SurfaceColors(
+    val displayTop: Color,
+    val displayBottom: Color,
+    val displayBorder: Color,
+    val panel: Color,
+    val panelBorder: Color,
+)
+
+val LightSurfaces = SurfaceColors(
+    displayTop = Color(0xFFFFFFFF),
+    displayBottom = Color(0xFFF1F4F9),
+    displayBorder = Color(0xFFD5DBE5),
+    panel = Color(0xFFE2E7EF),
+    panelBorder = Color(0xFFCDD4DF),
+)
+
+val DarkSurfaces = SurfaceColors(
+    displayTop = Color(0xFF252A33),
+    displayBottom = Color(0xFF1B1F26),
+    displayBorder = Color(0xFF323844),
+    panel = Color(0xFF1B1E24),
+    panelBorder = Color(0xFF2A2F38),
+)
+
 /** Colours of one 3D key: gradient on the top face, side wall, label, shadow. */
 data class KeyColors(
     val faceTop: Color,

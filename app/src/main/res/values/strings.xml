@@ -12,6 +12,17 @@
     <string name="cd_mr">استدعاء الذاكرة</string>
     <string name="cd_mplus">إضافة إلى الذاكرة</string>
     <string name="cd_mminus">طرح من الذاكرة</string>
+    <string name="cd_history">سجل العمليات</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_delete_entry">حذف هذه العملية</string>
+    <string name="history_title">سجل العمليات</string>
+    <string name="history_empty">لا توجد عمليات بعد.\nكل عملية تنهيها بزر = تُحفظ هنا.</string>
+    <string name="history_clear">مسح السجل</string>
+    <string name="history_clear_confirm_title">مسح كل السجل؟</string>
+    <string name="history_clear_confirm_text">ستُحذف كل العمليات المحفوظة نهائياً.</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="history_hint">اضغط على أي عملية لاستخدام نتيجتها</string>
     <string name="cd_backspace">حذف آخر رمز</string>
     <string name="cd_clear">مسح الكل</string>
 </resources>

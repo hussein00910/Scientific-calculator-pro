@@ -1,14 +1,18 @@
 package com.hussein.scicalc.feature.calculator.presentation
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.hussein.scicalc.feature.calculator.domain.AngleMode
 import com.hussein.scicalc.feature.calculator.domain.CalcKey
 import com.hussein.scicalc.feature.calculator.domain.CalculatorInput
 import com.hussein.scicalc.feature.calculator.domain.EvalError
 import com.hussein.scicalc.feature.calculator.domain.InputState
+import com.hussein.scicalc.feature.history.data.HistoryEntity
+import com.hussein.scicalc.feature.history.data.HistoryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** What the calculator screen draws. Immutable. */
 data class CalculatorUiState(
@@ -23,7 +27,7 @@ data class CalculatorUiState(
     val secondActive: Boolean = false,
 )
 
-class CalculatorViewModel : ViewModel() {
+class CalculatorViewModel(private val history: HistoryRepository) : ViewModel() {
 
     private var input = InputState()
     private var second = false
@@ -32,14 +36,31 @@ class CalculatorViewModel : ViewModel() {
     val uiState: StateFlow<CalculatorUiState> = _uiState.asStateFlow()
 
     fun onKey(key: CalcKey) {
+        val before = input
         input = CalculatorInput.reduce(input, key)
         // A secondary function is used once, then the keys flip back.
         if (key is CalcKey.Function || key is CalcKey.Square) second = false
+        // Every successful '=' is saved to the history, except a bare number ("5 = 5").
+        if (key == CalcKey.Equals && input.justEvaluated && !before.justEvaluated) {
+            val expression = input.previousExpression ?: return publish()
+            val result = input.expression
+            val trivial = expression == result || expression.all { it.isDigit() || it == '.' }
+            if (!trivial) {
+                val mode = input.angleMode.name
+                viewModelScope.launch { history.add(expression, result, mode) }
+            }
+        }
         publish()
     }
 
     fun onToggleSecond() {
         second = !second
+        publish()
+    }
+
+    /** A result tapped in the history screen comes back to the calculator. */
+    fun loadFromHistory(entry: HistoryEntity) {
+        input = CalculatorInput.load(input, entry.expression, entry.result)
         publish()
     }
 

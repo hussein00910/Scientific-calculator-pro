@@ -196,12 +196,26 @@ object CalculatorInput {
         return when (val r = ExpressionEvaluator.evaluate(s.expression, s.angleMode)) {
             is EvalResult.Success -> s.copy(
                 expression = ExpressionEvaluator.format(r.value),
-                previousExpression = s.expression,
+                previousExpression = closeParens(s.expression),
                 justEvaluated = true,
             )
             is EvalResult.Failure -> s.copy(error = r.error)
         }
     }
+
+    /** Adds the closing parentheses the user left open: "sin(25×6" -> "sin(25×6)". */
+    fun closeParens(expr: String): String {
+        val open = expr.count { it == '(' } - expr.count { it == ')' }
+        return if (open > 0) expr + ")".repeat(open) else expr
+    }
+
+    /** Puts a result picked from the history on screen, ready to continue calculating. */
+    fun load(state: InputState, expression: String, result: String): InputState = state.copy(
+        expression = result,
+        previousExpression = expression,
+        error = null,
+        justEvaluated = true,
+    )
 
     // ------------------------------------------------------------------ memory
 
@@ -212,7 +226,7 @@ object CalculatorInput {
             is EvalResult.Success -> {
                 val evaluated = if (s.justEvaluated) s else s.copy(
                     expression = ExpressionEvaluator.format(r.value),
-                    previousExpression = s.expression,
+                    previousExpression = closeParens(s.expression),
                     justEvaluated = true,
                 )
                 evaluated.copy(memory = (s.memory ?: 0.0) + sign * r.value)

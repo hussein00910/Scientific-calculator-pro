@@ -62,6 +62,15 @@ class CalculatorInputTest {
         assertEquals("4", type("12+3=4").expression)  // a digit starts a new calculation
     }
 
+    @Test fun continueFromENotationResult() {
+        val big = type("1000000×1000000000=")
+        assertEquals("1E15", big.expression)
+        val s = type("+1000000000000000=", big)
+        assertEquals("2E15", s.expression)
+        assertNull(s.error)
+        assertEquals("1E15", type("+<.", big).expression) // no decimal point inside an exponent
+    }
+
     @Test fun errorIsReportedAndClearedOnNextKey() {
         val s = type("5÷0=")
         assertEquals(EvalError.DIVISION_BY_ZERO, s.error)

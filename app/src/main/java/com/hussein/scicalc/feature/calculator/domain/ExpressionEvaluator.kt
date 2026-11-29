@@ -86,8 +86,18 @@ object ExpressionEvaluator {
                 c.isDigit() || c == '.' -> {
                     val start = i
                     while (i < input.length && (input[i].isDigit() || input[i] == '.')) i++
-                    val text = input.substring(start, i)
-                    if (text.count { it == '.' } > 1 || text == ".") throw ParseException()
+                    // Optional exponent, e.g. "1.5E15" or "1E-10": results are shown in this
+                    // form, so the calculator must be able to keep calculating with them.
+                    if (i < input.length && input[i] == 'E') {
+                        i++
+                        if (i < input.length && (input[i] == '-' || input[i] == '−' || input[i] == '+')) i++
+                        val expStart = i
+                        while (i < input.length && input[i].isDigit()) i++
+                        if (i == expStart) throw ParseException()
+                    }
+                    val text = input.substring(start, i).replace('−', '-')
+                    val mantissa = text.substringBefore('E')
+                    if (mantissa.count { it == '.' } > 1 || mantissa == ".") throw ParseException()
                     tokens += Token.Num(text.toDouble())
                 }
                 c == '+' || c == '-' || c == '×' || c == '÷' -> { tokens += Token.Op(c); i++ }

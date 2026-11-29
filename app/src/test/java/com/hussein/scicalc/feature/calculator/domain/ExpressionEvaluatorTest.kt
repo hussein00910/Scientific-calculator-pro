@@ -52,6 +52,13 @@ class ExpressionEvaluatorTest {
         assertEquals("1E-10", eval("1÷10000000000"))
     }
 
+    @Test fun eNotationResultsCanBeReused() {
+        assertEquals("2E15", eval("1E15+1E15"))
+        assertEquals("1.5E-11", eval("1.5E-12×10"))
+        assertEquals("SYNTAX", eval("1E"))
+        assertEquals("SYNTAX", eval("1E-"))
+    }
+
     @Test fun errors() {
         assertEquals("DIVISION_BY_ZERO", eval("5÷0"))
         assertEquals("SYNTAX", eval("2+"))

@@ -68,6 +68,12 @@ object CalculatorInput {
     private fun currentNumber(expr: String): String =
         expr.takeLastWhile { it.isDigit() || it == '.' }
 
+    /** True when [number] is the exponent part of an E-notation result ("1E15", "2E-9"). */
+    private fun isExponent(expr: String, number: String): Boolean {
+        val before = expr.dropLast(number.length)
+        return before.endsWith("E") || before.endsWith("E-") || before.endsWith("E+")
+    }
+
     private fun digit(s: InputState, c: Char): InputState {
         if (s.justEvaluated) return InputState(expression = c.toString())
         val number = currentNumber(s.expression)
@@ -80,7 +86,7 @@ object CalculatorInput {
     private fun dot(s: InputState): InputState {
         if (s.justEvaluated) return InputState(expression = "0.")
         val number = currentNumber(s.expression)
-        if ('.' in number) return s
+        if ('.' in number || isExponent(s.expression, number)) return s
         return if (number.isEmpty()) append(s, "0.") else append(s, ".")
     }
 

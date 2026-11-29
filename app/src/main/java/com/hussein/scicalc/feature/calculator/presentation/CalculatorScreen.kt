@@ -136,10 +136,19 @@ private fun Lcd(state: CalculatorUiState, modifier: Modifier) {
         bottom = state.preview?.replace('-', '−') ?: if (expr.isEmpty()) "0" else ""
         bottomIsResult = false
     }
+    // The longest possible result ("-1.23456789012E-300", 19 chars) still fits at 22sp.
     val bottomSize = when {
         bottom.length <= 10 -> 44.sp
         bottom.length <= 14 -> 34.sp
-        else -> 26.sp
+        bottom.length <= 17 -> 28.sp
+        else -> 22.sp
+    }
+    // Always keep the end of a long expression visible: that is what was just typed.
+    val shownTop = if (top.length > 66) "…" + top.takeLast(65) else top
+    val topSize = when {
+        shownTop.length <= 22 -> 22.sp
+        shownTop.length <= 44 -> 17.sp
+        else -> 14.sp
     }
     Box(
         modifier
@@ -159,9 +168,10 @@ private fun Lcd(state: CalculatorUiState, modifier: Modifier) {
                 Indicator("M", state.hasMemory)
             }
             Text(
-                text = top,
+                text = shownTop,
                 color = s.lcdText,
-                fontSize = if (top.length <= 22) 22.sp else 17.sp,
+                fontSize = topSize,
+                lineHeight = topSize * 1.2f,
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth(),
             )
